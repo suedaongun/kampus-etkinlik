@@ -1,4 +1,4 @@
-# Kampüs Etkinlikleri — Sprint 9 (Tam CRUD, PATCH, DELETE ve Sorgular)
+# Kampüs Etkinlikleri — Sprint 10 (Kayıt, Giriş, JWT ve Sahiplik)
 
 - **Canlı Yayın Linki (Vercel):** https://suedaongun-frontend.vercel.app/ *(veya https://kampus-etkinlik-krdd.vercel.app)*
 - **GitHub Deposu:** https://github.com/suedaongun/kampus-etkinlik
@@ -7,22 +7,22 @@
 
 ---
 
-## 📌 Sprint 9 Sözleşmesi & Karşılanan Endpoint'ler
+## 📌 Sprint 10 Teslim Kontrol Listesi & Karşılanan Maddeler
 
-| Method | Endpoint | Başarılı | Hata | Durum |
-|---|---|:---:|:---:|:---:|
-| **GET** | `/health` | `200` | — | ✅ çalışıyor |
-| **GET** | `/events ?search= & ?category=` | `200` | — | ✅ çalışıyor |
-| **GET** | `/events/upcoming` | `200` · tarihe göre sıralı | — | ✅ çalışıyor |
-| **GET** | `/events/:id` | `200` | `404` | ✅ çalışıyor |
-| **POST** | `/events` | `201` | `400` | ✅ çalışıyor |
-| **PATCH** | `/events/:id` | `200` · güncel kayıt | `400, 404` | ✅ çalışıyor |
-| **DELETE** | `/events/:id` | `204` · gövde yok | `404` | ✅ çalışıyor |
-
-- **Hata Formatı:** `{ "error": { "message": "…" } }`
-- **Geçersiz ya da olmayan id:** Her yerde `404 Not Found`
-- **Tarih Formatı:** Her yerde `"GG-AA-YYYY"` (örn. `"15-10-2026"`)
-- **Test Sonucu:** `newman run https://webdersi.vercel.app/test.json` ➔ **18 istek, 45 test, 0 hata** ✅
+| # | Madde | Durum |
+|---|-------|:-----:|
+| 1 | Yeni kullanıcı kaydı `201` dönüyor; aynı e-posta `409`, eksik/kısa alan `400` alıyor | ✅ |
+| 2 | Hiçbir yanıtta `passwordHash` görünmüyor (`toJSON` transform) | ✅ |
+| 3 | Veritabanında parolalar düz metin değil, `bcryptjs` hash olarak duruyor | ✅ |
+| 4 | Login yanıtı `token` ve `user` alanlarını içeriyor | ✅ |
+| 5 | Yanlış parola ve kayıtsız e-posta aynı mesajla `401` alıyor | ✅ |
+| 6 | `/auth/me` token olmadan, bozuk token'la, başka secret'la, süresi dolmuş token'la veya `Bearer` öneki olmadan `401` dönüyor | ✅ |
+| 7 | Token olmadan etkinlik oluşturulamıyor (`401`) | ✅ |
+| 8 | Etkinliğin `owner`'ı token'dan (`req.user.id`) geliyor; body'ye yazılan `owner` dikkate alınmıyor | ✅ |
+| 9 | Başkasının etkinliğini değiştirmek veya silmek `403` dönüyor | ✅ |
+| 10 | Kendi etkinliğimi güncelleyebiliyor (`200`) ve silebiliyorum (`204`) | ✅ |
+| 11 | `.env` repoda yok, kodda yedek `JWT_SECRET` / secret yok (`server.js` secret yoksa durur) | ✅ |
+| 12 | Temiz klonda `npm install`, `npm run seed` ve `npm run dev` hatasız çalışıyor | ✅ |
 
 ---
 
@@ -31,42 +31,33 @@
 ```bash
 cd backend
 npm install
-npm run seed    # MongoDB Atlas'a etkinlikleri yükler (2'si geçmiş tarihli)
-npm run dev     # Geliştirme sunucusunu başlatır (node --watch src/server.js)
+# .env.example dosyasını .env olarak kopyalayıp değerleri girin
+npm run seed    # Seed kullanıcısı + 6 etkinlik yükler
+npm run dev     # Geliştirme sunucusunu başlatır
 ```
 
-Sunucu varsayılan olarak `http://localhost:3000` adresinde başlar (`.env` dosyasından okunur).
+- **Test Sonucu (`npm test` / Newman):** `32 istek, 53 test, 0 hata` ✅
 
 ---
 
-## 📌 Sprint 8 Kontrol Listesi
+## 📌 Sprint 9 Sözleşmesi & Endpoint'ler
 
-| # | Madde | Durum |
-|---|-------|:-----:|
-| 1 | `npm install` + `npm run dev` çalışıyor | ✅ |
-| 2 | Bağlantı ayrı modülde (`config/db.js`), URI `.env`'den okunuyor, `.env.example`'da `MONGODB_URI` var | ✅ |
-| 3 | Schema'da `required`, `trim`, `timestamps` ve kısıtlar var | ✅ |
-| 4 | `npm run seed` 6 kayıt ekliyor; iki kez çalışınca da 6 kayıt kalıyor | ✅ |
-| 5 | GET `/events` ve GET `/events/:id` MongoDB'den okuyor; olmayan ve geçersiz id 404 dönüyor | ✅ |
-| 6 | POST 201 dönüyor; eksik veri 400 dönüyor ve sunucu çökmüyor | ✅ |
-| 7 | Sunucu yeniden başlayınca POST ile eklenen kayıt duruyor | ✅ |
+| Method | Endpoint | Yetki | Başarılı | Hata | Durum |
+|---|---|:---:|:---:|:---:|:---:|
+| **GET** | `/health` | Açık | `200` | — | ✅ |
+| **POST** | `/auth/register` | Açık | `201` | `400, 409` | ✅ |
+| **POST** | `/auth/login` | Açık | `200` | `401` | ✅ |
+| **GET** | `/auth/me` | `Bearer` | `200` | `401` | ✅ |
+| **GET** | `/events ?search= & ?category=` | Açık | `200` | — | ✅ |
+| **GET** | `/events/upcoming` | Açık | `200` · sıralı | — | ✅ |
+| **GET** | `/events/:id` | Açık | `200` | `404` | ✅ |
+| **POST** | `/events` | `Bearer` | `201` | `400, 401` | ✅ |
+| **PATCH** | `/events/:id` | `Bearer` (Sahibi) | `200` | `400, 401, 403, 404` | ✅ |
+| **DELETE** | `/events/:id` | `Bearer` (Sahibi) | `204` | `401, 403, 404` | ✅ |
 
 ---
 
-## 📌 Sprint 6 (Vize Projesi) Kontrol Listesi & Router Haritası
+## 📌 Sprint 8 & Sprint 6 Özeti
 
-| # | Madde | Durum |
-|---|-------|:-----:|
-| 1 | Tüm linkler çalışıyor | ✅ |
-| 2 | Tüm sayfalar hazır | ✅ |
-| 3 | Klasör ve dosya yapısı oluşturuldu | ✅ |
-| 4 | 10 adet router tanımlandı | ✅ |
-| 5 | Context kullanıldı ve tüm sayfalara bağlandı | ✅ |
-| 6 | Ekle, sil, güncelle ve silmeden önce onay çalışıyor | ✅ |
-| 7 | Son çalışır proje GitHub'a gönderildi | ✅ |
-| 8 | Proje Vercel'de isimsoyisim-frontend.vercel.app adresiyle yayında | ✅ |
-| 9 | README yazıldı, Vercel linki README'ye eklendi | ✅ |
-| 10 | Mobil görünüm doğru çalışıyor | ✅ |
-| 11 | CSS bozulması yok. Sayfa düzgün görünüyor | ✅ |
-| 12 | Arama ve filtreleme çalışıyor | ✅ |
-| 13 | Form doğrulama çalışıyor | ✅ |
+- **Sprint 8 (MongoDB Atlas):** Ayrı `config/db.js` modülü, Mongoose şeması (`required`, `trim`, `timestamps`, kısıtlar), `npm run seed` (idempotent 6 kayıt).
+- **Sprint 6 (Frontend Vize):** 10 React Router sayfası, Context API CRUD, arama/filtreleme, form doğrulama ve responsive tasarım.

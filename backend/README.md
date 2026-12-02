@@ -1,4 +1,4 @@
-# Kampüs Etkinlikleri — Backend REST API (Sprint 9 — Tam CRUD & Sorgular)
+# Kampüs Etkinlikleri — Backend REST API (Sprint 10 — Kayıt, Giriş, JWT & Sahiplik)
 
 **Öğrenci:** Sueda Ongun  
 **Öğrenci No:** 2311012082  
@@ -8,28 +8,38 @@
 ```bash
 cd backend
 npm install
-npm run seed    # MongoDB Atlas'a 6 etkinliği yükler (2'si geçmiş tarihli)
+# .env.example dosyasını .env olarak kopyalayıp kendi MONGODB_URI ve JWT_SECRET değerlerinizi yazın
+npm run seed    # Seed kullanıcısı + 6 etkinlik ekler (2'si geçmiş tarihli)
 npm run dev     # Geliştirme sunucusunu başlatır (node --watch src/server.js)
 ```
 
-Sunucu varsayılan olarak `http://localhost:3000` adresinde başlar (`.env` dosyasından okunur).
+Sunucu varsayılan olarak `http://localhost:3000` adresinde başlar (`.env` dosyasından okunur). `JWT_SECRET` tanımlı değilse sunucu hata vererek durur.
 
 ---
 
 ## REST API Sözleşmesi
 
-| Method | Endpoint | Başarılı | Hata | Açıklama |
-|---|---|:---:|:---:|---|
-| **GET** | `/health` | `200` | — | Sağlık kontrolü ve öğrenci no (`2311012082`) |
-| **GET** | `/events` | `200` | — | Tüm etkinlikler (veya `?search=&category=` filtreli) |
-| **GET** | `/events/upcoming` | `200` | — | Yaklaşan etkinlikler (bugün ve sonrası, tarihe göre artan sıralı) |
-| **GET** | `/events/:id` | `200` | `404` | Tek etkinlik detayı (olmayan ya da geçersiz id 404) |
-| **POST** | `/events` | `201` | `400` | Yeni etkinlik ekleme (eksik veri veya hatalı tarih formatı 400) |
-| **PATCH** | `/events/:id` | `200` | `400, 404` | Belirli alanları güncelleme (boş body, geçersiz alan veya _id 400, olmayan id 404) |
-| **DELETE** | `/events/:id` | `204` | `404` | Etkinlik silme (gövde yok, ikinci silme 404) |
+### Auth Uç Noktaları
+
+| Method | Endpoint | Yetki | Başarılı | Hata | Açıklama |
+|---|---|:---:|:---:|:---:|---|
+| **POST** | `/auth/register` | Açık | `201` | `400, 409` | Yeni kullanıcı kaydı (parola bcrypt ile hash'lenir, yanıtta `passwordHash` yoktur) |
+| **POST** | `/auth/login` | Açık | `200` | `401` | `{ token, user }` döner (yanlış parola ve olmayan e-posta aynı mesajla `401`) |
+| **GET** | `/auth/me` | `Bearer Token` | `200` | `401` | Geçerli JWT token sahibini döndürür |
+
+### Etkinlik & Sağlık Uç Noktaları
+
+| Method | Endpoint | Yetki | Başarılı | Hata | Açıklama |
+|---|---|:---:|:---:|:---:|---|
+| **GET** | `/health` | Açık | `200` | — | Sağlık kontrolü ve öğrenci no (`2311012082`) |
+| **GET** | `/events` | Açık | `200` | — | Tüm etkinlikler (`?search=&category=` filtreli) |
+| **GET** | `/events/upcoming` | Açık | `200` | — | Yaklaşan etkinlikler (bugün ve sonrası, tarihe göre sıralı) |
+| **GET** | `/events/:id` | Açık | `200` | `404` | Tek etkinlik detayı (olmayan ya da geçersiz id `404`) |
+| **POST** | `/events` | `Bearer Token` | `201` | `400, 401` | Yeni etkinlik ekleme (`owner` token'dan gelir, body'deki yok sayılır) |
+| **PATCH** | `/events/:id` | `Bearer Token` (Sahibi) | `200` | `400, 401, 403, 404` | Güncelleme (başkasının etkinliği `403`, `_id`/`owner` değiştirilemez) |
+| **DELETE** | `/events/:id` | `Bearer Token` (Sahibi) | `204` | `401, 403, 404` | Etkinlik silme (başkasının etkinliği `403`, gövdesiz `204`) |
 
 ### Standart Hata Formatı
-Tüm hata yanıtları standart formatta döner:
 ```json
 {
   "error": {
@@ -43,16 +53,15 @@ Tarihler API'de her yerde `"GG-AA-YYYY"` (örn. `"15-10-2026"`) biçimindedir. V
 
 ---
 
-## Test & Doğrulama (Newman & Collection Runner)
+## Test & Doğrulama (Postman / Newman)
 
 ```bash
 npm test
 # veya
-newman run https://webdersi.vercel.app/test.json
+newman run requests/kampus-api.json
 ```
 
-- **Hedef:** 18 istek, 45 test, 0 hata ✅
-- **Sonuçlar:** `backend/requests/run-results.json` dosyasına aktarılmıştır.
+- **Sonuçlar:** `32 istek, 53 test, 0 hata` (`backend/requests/run-results.json`).
 
 ---
 
@@ -64,12 +73,17 @@ backend/
 │   ├── config/
 │   │   └── db.js
 │   ├── controllers/
+│   │   ├── auth-controller.js
 │   │   └── event-controller.js
 │   ├── data/
 │   │   └── seed-events.js
+│   ├── middleware/
+│   │   └── auth.js
 │   ├── models/
-│   │   └── event-model.js
+│   │   ├── event-model.js
+│   │   └── user-model.js
 │   ├── routes/
+│   │   ├── auth-routes.js
 │   │   ├── event-routes.js
 │   │   └── health-route.js
 │   ├── utils/
