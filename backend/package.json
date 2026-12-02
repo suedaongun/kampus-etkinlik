@@ -1,19 +1,21 @@
 {
   "name": "kampus-etkinlik-backend",
   "version": "1.0.0",
-  "description": "Kampüs Etkinlikleri REST API — Sprint 9 (Tam CRUD, PATCH, DELETE ve Sorgular)",
+  "description": "Kampüs Etkinlikleri REST API — Sprint 10 (Kayıt, Giriş, JWT ve Sahiplik)",
   "type": "module",
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "seed": "node src/seed.js",
-    "test": "newman run https://webdersi.vercel.app/test.json"
+    "test": "newman run requests/kampus-api.json"
   },
   "dependencies": {
+    "bcryptjs": "^3.0.3",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.3",
     "mongoose": "^8.14.1"
   }
 }
